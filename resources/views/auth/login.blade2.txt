@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+    <style>
+        body { display:flex; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; background:#f0f0f0; }
+        form { background:#fff; padding:30px; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.2); width:300px; }
+        input, select { width:100%; margin:10px 0; padding:8px; border-radius:5px; border:1px solid #ccc; }
+        button { width:100%; padding:10px; background:#1abc9c; border:none; color:#fff; border-radius:5px; cursor:pointer; }
+        button:hover { background:#16a085; }
+        .error { color:red; font-size:14px; margin-top:5px; }
+    </style>
+</head>
+<body>
+   <form method="POST" action="{{ route('login.submit') }}">
+    @csrf
+    <h2>Connexion</h2>
+
+    <input type="email" name="email" placeholder="Email" value="{{ old('email') }}" required>
+    @error('email')<div style="color:red;">{{ $message }}</div>@enderror
+
+    <input type="password" name="password" placeholder="Mot de passe" required>
+    @error('password')<div style="color:red;">{{ $message }}</div>@enderror
+
+    <select name="role" required>
+        <option value="">-- Sélectionner votre rôle --</option>
+        <option value="admin" {{ old('role')=='admin' ? 'selected':'' }}>Staff/Admin</option>
+        <option value="enseignant" {{ old('role')=='enseignant' ? 'selected':'' }}>Enseignant</option>
+        <option value="etudiant" {{ old('role')=='etudiant' ? 'selected':'' }}>Étudiant</option>
+    </select>
+    @error('role')<div style="color:red;">{{ $message }}</div>@enderror
+
+    <button type="submit">Se connecter</button>
+</form>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Affectation;
+use App\Models\Etudiant;
+use App\Models\Enseignant;
+use App\Models\Stage;
+use Illuminate\Http\Request;
+
+class AffectationController extends Controller
+{
+    public function index()
+    {
+        $affectations = Affectation::with(['etudiant', 'enseignant', 'stage'])->get();
+        return view('dashboard.index', compact('affectations'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'etudiant_id' => 'required|exists:etudiants,id',
+            'enseignant_id' => 'required|exists:enseignants,id',
+            'stage_id' => 'required|exists:stages,id',
+        ]);
+
+        Affectation::create($request->only('etudiant_id', 'enseignant_id', 'stage_id'));
+
+        return redirect()->back()->with('success', 'Affectation créée !');
+    }
+
+    public function destroy(Affectation $affectation)
+    {
+        $affectation->delete();
+        return redirect()->back()->with('success', 'Affectation supprimée !');
+    }
+}

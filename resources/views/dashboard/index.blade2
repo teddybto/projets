@@ -1,0 +1,134 @@
+@extends('layouts.app')
+
+@section('content')
+
+<!-- Dashboard global -->
+<div id="module-dashboard" class="module">
+    <h2>📊 Tableau de Bord Global</h2>
+    <div class="cards-container">
+        <div class="card"><h3>Étudiants</h3><p>{{ $etudiants->count() }}</p></div>
+        <div class="card"><h3>Enseignants</h3><p>{{ $enseignants->count() }}</p></div>
+        <div class="card"><h3>Stages</h3><p>{{ $stages->count() }}</p></div>
+        <div class="card"><h3>Affectations</h3><p>{{ $affectations->count() }}</p></div>
+    </div>
+
+    <h3>Statistiques Affectations</h3>
+    <div class="charts">
+        <canvas id="chartSubjects"></canvas>
+        <canvas id="chartPlaces"></canvas>
+        <canvas id="chartTeachers"></canvas>
+    </div>
+</div>
+
+<!-- Étudiants -->
+<div id="module-etudiants" class="module" style="display:none">
+    <h2>👨‍🎓 Gestion des Étudiants</h2>
+    <a href="{{ route('etudiants.create') }}">➕ Ajouter un étudiant</a>
+    <table>
+        <thead><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Email</th><th>Actions</th></tr></thead>
+        <tbody>
+            @foreach($etudiants as $e)
+            <tr>
+                <td>{{ $e->id }}</td>
+                <td>{{ $e->nom }}</td>
+                <td>{{ $e->prenom }}</td>
+                <td>{{ $e->email }}</td>
+                <td>
+                    <a href="{{ route('etudiants.edit',$e) }}">✏️</a>
+                    <form action="{{ route('etudiants.destroy',$e) }}" method="POST" style="display:inline">@csrf @method('DELETE')<button onclick="return confirm('Supprimer ?')">🗑️</button></form>
+                </td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+
+<!-- Enseignants -->
+<div id="module-enseignants" class="module" style="display:none">
+    <h2>👩‍🏫 Gestion des Enseignants</h2>
+    <a href="{{ route('enseignants.create') }}">➕ Ajouter un enseignant</a>
+    <table>
+        <thead><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Email</th><th>Actions</th></tr></thead>
+        <tbody>
+            @foreach($enseignants as $t)
+            <tr>
+                <td>{{ $t->id }}</td>
+                <td>{{ $t->nom }}</td>
+                <td>{{ $t->prenom }}</td>
+                <td>{{ $t->email }}</td>
+                <td>
+                    <a href="{{ route('enseignants.edit',$t) }}">✏️</a>
+                    <form action="{{ route('enseignants.destroy',$t) }}" method="POST" style="display:inline">@csrf @method('DELETE')<button onclick="return confirm('Supprimer ?')">🗑️</button></form>
+                </td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+
+<!-- Stages -->
+<div id="module-stages" class="module" style="display:none">
+    <h2>📂 Gestion des Stages</h2>
+    <a href="{{ route('stages.create') }}">➕ Ajouter un stage</a>
+    <table>
+        <thead><tr><th>ID</th><th>Nom</th><th>Sujet</th><th>Lieu</th><th>Actions</th></tr></thead>
+        <tbody>
+            @foreach($stages as $s)
+            <tr>
+                <td>{{ $s->id }}</td>
+                <td>{{ $s->name }}</td>
+                <td>{{ $s->sujet }}</td>
+                <td>{{ $s->lieu }}</td>
+                <td>
+                    <a href="{{ route('stages.edit',$s) }}">✏️</a>
+                    <form action="{{ route('stages.destroy',$s) }}" method="POST" style="display:inline">@csrf @method('DELETE')<button onclick="return confirm('Supprimer ?')">🗑️</button></form>
+                </td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+
+<!-- Affectations -->
+<div id="module-affectations" class="module" style="display:none">
+    <h2>📌 Gestion des Affectations</h2>
+    <a href="{{ route('affectations.create') }}">➕ Ajouter une affectation</a>
+    <table>
+        <thead><tr><th>ID</th><th>Étudiant</th><th>Stage</th><th>Enseignant</th></tr></thead>
+        <tbody>
+            @foreach($affectations as $a)
+            <tr>
+                <td>{{ $a->id }}</td>
+                <td>{{ $a->etudiant->nom ?? '-' }}</td>
+                <td>{{ $a->stage->name ?? '-' }}</td>
+                <td>{{ $a->enseignant->nom ?? '-' }}</td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+
+@endsection
+
+@push('scripts')
+<script>
+async function loadCharts(){
+    const res = await fetch('/api/charts');
+    const data = await res.json();
+
+    const createChart=(id,dataObj,type='bar')=>{
+        const ctx=document.getElementById(id).getContext('2d');
+        return new Chart(ctx,{
+            type,
+            data:{labels:Object.keys(dataObj),datasets:[{label:'Nombre d\'étudiants',data:Object.values(dataObj),backgroundColor:['#1abc9c','#2ecc71','#3498db','#9b59b6','#e67e22','#e74c3c']}]},
+            options:{responsive:true,plugins:{legend:{position:'top'}}}
+        });
+    }
+
+    createChart('chartSubjects',data.bySubject,'pie');
+    createChart('chartPlaces',data.byPlace,'bar');
+    createChart('chartTeachers',data.byTeacher,'doughnut');
+}
+document.addEventListener('DOMContentLoaded',loadCharts);
+</script>
+@endpush

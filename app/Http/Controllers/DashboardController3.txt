@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Etudiant;
+use App\Models\Enseignant;
+use App\Models\Stage;
+use App\Models\Affectation;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class DashboardController extends Controller
+{
+    public function index()
+    {
+        // Récupère le rôle stocké dans la session
+        $role = session('role', Auth::user()->role ?? 'admin');
+        $etudiants = collect();
+        $enseignants = collect();
+        $stages = collect();
+        $affectations = collect();
+
+        // ADMIN/STAFF
+        if ($role === 'admin') {
+            $etudiants = Etudiant::all();
+            $enseignants = Enseignant::all();
+            $stages = Stage::all();
+            $affectations = Affectation::with(['etudiant', 'enseignant', 'stage'])->get();
+        }
+
+        // ENSEIGNANT
+        if ($role === 'enseignant') {
+            $enseignant = Enseignant::where('email', Auth::user()->email)->first();
+            if ($enseignant) {
+                $affectations = Affectation::with(['etudiant', 'enseignant', 'stage'])
+                    ->where('enseignant_id', $enseignant->id)
+                    ->get();
+                $etudiants = $affectations->pluck('etudiant')->filter();
+                $enseignants = collect([$enseignant]);
+                $stages = $affectations->pluck('stage')->filter();
+            }
+        }
+
+        // ETUDIANT
+        if ($role === 'etudiant') {
+            $etudiant = Etudiant::where('email', Auth::user()->email)->first();
+            if ($etudiant) {
+                $affectations = Affectation::with(['etudiant', 'enseignant', 'stage'])
+                    ->where('etudiant_id', $etudiant->id)
+                    ->get();
+                $etudiants = collect([$etudiant]);
+                $enseignants = $affectations->pluck('enseignant')->filter();
+                $stages = $affectations->pluck('stage')->filter();
+            }
+        }
+
+        return view('dashboard.index', compact('etudiants', 'enseignants', 'stages', 'affectations', 'role'));
+    }
+
+    public function chartsData()
+    {
+        $role = session('role', Auth::user()->role ?? 'admin');
+        $affectations = Affectation::with(['stage', 'enseignant', 'etudiant']);
+
+        if ($role === 'enseignant') {
+            $enseignant = Enseignant::where('email', Auth::user()->email)->first();
+            if ($enseignant) {
+                $affectations = $affectations->where('enseignant_id', $enseignant->id);
+            }
+        }
+
+        if ($role === 'etudiant') {
+            $etudiant = Etudiant::where('email', Auth::user()->email)->first();
+            if ($etudiant) {
+                $affectations = $affectations->where('etudiant_id', $etudiant->id);
+            }
+        }
+
+        $affectations = $affectations->get();
+
+        $bySubject = $affectations->groupBy(fn($a) => $a->stage->sujet ?? 'Sans sujet')->map->count();
+        $byPlace   = $affectations->groupBy(fn($a) => $a->stage->lieu ?? 'Sans lieu')->map->count();
+        $byTeacher = $affectations->groupBy(fn($a) => $a->enseignant->nom ?? 'Sans enseignant')->map->count();
+
+        return response()->json([
+            'bySubject' => $bySubject,
+            'byPlace'   => $byPlace,
+            'byTeacher' => $byTeacher
+        ]);
+    }
+}

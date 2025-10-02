@@ -1,0 +1,78 @@
+@extends('layouts.app')
+
+@section('content')
+    <h2>📊 Tableau de Bord</h2>
+
+    <div class="cards-container">
+        <div class="card">
+            <h3>Étudiants</h3>
+            <p>{{ $etudiants->count() }}</p>
+        </div>
+        <div class="card">
+            <h3>Enseignants</h3>
+            <p>{{ $enseignants->count() }}</p>
+        </div>
+        <div class="card">
+            <h3>Stages</h3>
+            <p>{{ $stages->count() }}</p>
+        </div>
+        <div class="card">
+            <h3>Affectations</h3>
+            <p>{{ $affectations->count() }}</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Répartition des étudiants par sujet</h3>
+        <canvas id="chartSubjects"></canvas>
+    </div>
+
+    <div class="card">
+        <h3>Répartition des étudiants par lieu</h3>
+        <canvas id="chartPlaces"></canvas>
+    </div>
+
+    <div class="card">
+        <h3>Répartition des étudiants par enseignant</h3>
+        <canvas id="chartTeachers"></canvas>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+async function loadCharts(){
+    const res = await fetch('/api/charts');
+    const data = await res.json();
+
+    const createChart = (id, dataObj, type='bar') => {
+        const ctx = document.getElementById(id).getContext('2d');
+        return new Chart(ctx, {
+            type,
+            data: {
+                labels: Object.keys(dataObj),
+                datasets: [{
+                    label: 'Nombre d\'étudiants',
+                    data: Object.values(dataObj),
+                    backgroundColor: [
+                        '#1abc9c','#2ecc71','#3498db','#9b59b6','#e67e22','#e74c3c'
+                    ]
+                }]
+            },
+            options: {
+                responsive:true,
+                plugins:{
+                    legend:{ position:'top' },
+                    tooltip:{ mode:'index', intersect:false }
+                }
+            }
+        });
+    };
+
+    createChart('chartSubjects', data.bySubject, 'pie');
+    createChart('chartPlaces', data.byPlace, 'bar');
+    createChart('chartTeachers', data.byTeacher, 'doughnut');
+}
+
+document.addEventListener('DOMContentLoaded', loadCharts);
+</script>
+@endpush

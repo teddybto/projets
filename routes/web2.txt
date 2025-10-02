@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EtudiantController;
+use App\Http\Controllers\EnseignantController;
+use App\Http\Controllers\StageController;
+use App\Http\Controllers\AffectationController;
+
+Route::resource('affectations', AffectationController::class)->only(['index','create','store','destroy']);
+
+
+Route::get('/', [DashboardController::class,'index'])->name('dashboard.index');
+
+Route::resource('etudiants', EtudiantController::class);
+Route::resource('enseignants', EnseignantController::class);
+Route::resource('stages', StageController::class);
+Route::resource('affectations', AffectationController::class)->only(['index','create','store']);
+
+// Endpoint JSON pour Chart.js
+Route::get('/api/charts', [DashboardController::class,'chartsData']);

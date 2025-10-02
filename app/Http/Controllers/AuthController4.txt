@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+// **Ajouter cette ligne pour importer le modèle User**
+use App\Models\User;
+
+use App\Models\Etudiant;
+use App\Models\Enseignant;
+use App\Models\Affectation;
+use App\Models\Stage;
+
+class AuthController extends Controller
+{
+    // Afficher le formulaire de login
+    public function showLogin()
+    {
+        return view('auth.login');
+    }
+
+    // Traitement du login
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+            'role' => 'required|in:admin,enseignant,etudiant', // validation du rôle
+        ]);
+
+        $credentials = $request->only('email', 'password');
+
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+
+            // Stocker le rôle choisi en session
+            session(['role' => $request->role]);
+
+            return redirect()->route('dashboard.index');
+        }
+
+        return back()->withErrors([
+            'email' => 'Les identifiants sont invalides.',
+        ]);
+    }
+
+    // Déconnexion
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/login');
+    }
+}
